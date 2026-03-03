@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+dist
+.env
+.git
+.gitignore
+README.md
+docker-compose*.yml
+Dockerfile
+.vscode
+.idea
+*.md
+coverage
+test
+e2e
+prisma/migrations

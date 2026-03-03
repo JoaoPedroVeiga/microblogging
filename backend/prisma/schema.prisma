@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String               @id @default(cuid())
+  email        String               @unique
+  password     String
+  username     String               @unique
+  name         String?
+  bio          String?
+  avatar       String?
+  totalLikes   Int                  @default(0)
+  refreshToken String?
+  isActive     Boolean              @default(true)
+  lastLogin    DateTime?
+  role         UserRole             @default(USER)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  comments     Comment[]
+  likes        Like[]
+  resetTokens  PasswordResetToken[]
+  posts        Post[]
+
+  @@map("users")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  userId    String
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_tokens")
+}
+
+model Post {
+  id         String    @id @default(cuid())
+  title      String
+  content    String
+  image      String?
+  published  Boolean   @default(true)
+  expiredAt  DateTime?
+  authorId   String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  likesCount Int       @default(0)
+  comments   Comment[]
+  likes      Like[]
+  author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([authorId])
+  @@index([createdAt])
+  @@index([expiredAt])
+  @@map("posts")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([userId])
+  @@index([postId])
+  @@map("likes")
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  content   String
+  userId    String
+  postId    String
+  parentId  String?   // ⬅️ NOVO CAMPO: para hierarquia
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  // Relações
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Auto-relação para respostas
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies") // ⬅️ NOVA RELAÇÃO
+
+  @@index([userId])
+  @@index([postId])
+  @@index([createdAt])
+  @@index([parentId]) // ⬅️ NOVO INDEX para performance
+  @@map("comments")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  MODERATOR
+}

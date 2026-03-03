@@ -1,0 +1,15 @@
+services:
+  postgres-ecommerce:  # ← Nome único do serviço
+    container_name: e_commerce-db  # ← Nome único do container
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: e_commerce  # Nome do banco
+    volumes:
+      - ecommerce-data:/var/lib/postgresql/data  # ← Volume nomeado único
+    ports:
+      - "5432:5432"  # Pode manter a mesma porta se não rodar simultaneamente
+
+volumes:
+  ecommerce-data:  # ← Volume específico para este projeto
